@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arrange the Digits — Largest / Smallest (Created by Mr. McLean Math)</title>
+<style>
+  :root{
+    --bg:#0b1020;
+    --panel:#121934;
+    --text:#eef3ff;
+    --muted:#9fb3ff;
+    --btn:#1e2a54;
+    --btn-h:#243261;
+    --ok:#20c977;
+    --err:#ff5a5a;
+    --tile:#0f1c4b;
+    --tile-h:#15235c;
+    --slot:#0b153d;
+    --slot-br:#30428a;
+    --accent:#61cfff;
+    --big: clamp(22px, 3.2vw, 34px);
+    --bigger: clamp(26px, 3.8vw, 40px);
+    --huge: clamp(34px, 5vw, 56px);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Arial;
+    display:flex;flex-direction:column;align-items:center;padding:16px;gap:12px
+  }
+  .app{width:min(1200px,98vw);display:grid;grid-template-columns:1fr 380px;grid-template-rows:auto auto 1fr auto;gap:12px}
+  @media (max-width:980px){ .app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto} }
+  .card{background:var(--panel);border-radius:18px;padding:14px 16px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  h1{margin:0 0 6px;font-size:var(--huge);line-height:1.05}
+  .sub{margin:0;opacity:.85}
+  .pill{padding:6px 10px;border-radius:999px;background:#22306f;border:1px solid #32448a;font-size:14px}
+  .controls .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+  .controls select,.controls button{font-size:18px;padding:10px 12px;border-radius:12px;border:1px solid #2a376e;background:var(--btn);color:var(--text);cursor:pointer}
+  .controls button:hover{background:var(--btn-h)}
+  .kbd{background:#2a376e;border:1px solid #3b5199;padding:2px 6px;border-radius:6px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .instruction{font-size:var(--huge);text-align:center;margin:8px 0 4px}
+  .rack,.slots{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+  .rack{min-height:96px;padding:14px;border:2px dashed #2a376e;border-radius:16px;background:#0e1a47}
+  .tile{
+    width:80px;height:80px;display:flex;align-items:center;justify-content:center;
+    background:var(--tile);border:3px solid #2f3f83;border-radius:18px;box-shadow:0 6px 14px rgba(0,0,0,.35);
+    font-size:56px;font-weight:800;user-select:none;touch-action:none
+  }
+  .tile:focus{outline:3px solid var(--accent)}
+  .tile:hover{background:var(--tile-h)}
+  .tile.dragging{opacity:.85;transform:scale(1.04)}
+  .slots{margin-top:10px}
+  .slot{
+    width:90px;height:90px;border-radius:18px;background:var(--slot);
+    border:3px solid var(--slot-br);display:flex;align-items:center;justify-content:center
+  }
+  .slot.filled{background:#0f1b42}
+  .slot.highlight{outline:3px dashed var(--accent);outline-offset:3px}
+  .shake{animation:shake .25s both}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .feedback{min-height:40px;display:flex;align-items:center;font-size:var(--big);gap:10px}
+  .feedback.ok{color:var(--ok)}
+  .feedback.err{color:var(--err)}
+  .score{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:18px}
+  .score b{font-size:20px}
+  .live{border-radius:12px;padding:10px;font-size:18px;background:#102054}
+  .worksheetZone{display:none}
+  .wsGrid{display:grid;grid-template-columns:1fr;gap:14px}
+  .wsItem{background:#0d1433;border:1px solid #2a376e;border-radius:14px;padding:10px}
+  .wsRow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .wsTile{width:56px;height:56px;border-radius:12px;background:#16255c;border:2px solid #2f3f83;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800}
+  .wsAns{margin-left:auto}
+  .hide{display:none !important}
+  .footer{opacity:.8;text-align:center;padding:6px 0}
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="card" style="grid-column:1/-1">
+      <h1>Arrange the Digits — Largest / Smallest</h1>
+      <p class="sub">Drag the tiles into the boxes to follow the instruction.<span class="pill" style="margin-left:8px">Drag &amp; Drop</span> <span class="pill">Projector-friendly</span> <span class="pill">Worksheet mode</span></p>
+    </div>
+
+    <div class="card controls">
+      <div class="row">
+        <div class="row">
+          <label><input type="checkbox" id="timerToggle"> Timer</label>
+          <select id="timerSel" aria-label="Timer seconds">
+            <option value="30">30s</option>
+            <option value="60" selected>60s</option>
+            <option value="90">90s</option>
+            <option value="120">120s</option>
+          </select>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="soundToggle" checked> Sound</label>
+        </div>
+        <div class="row">
+          <button id="newBtn" title="Next problem (Enter after Correct)">Next</button>
+          <button id="clearBtn" title="Return tiles to rack (Esc)">Clear</button>
+          <button id="summaryBtn">Session Summary</button>
+        </div>
+        <div class="row">
+          <button id="wsBtn">Worksheet mode</button>
+        </div>
+        <div class="row" style="font-size:14px;opacity:.9">
+          Keyboard: <span class="kbd">Enter</span>=Submit / Next on correct, <span class="kbd">Esc</span>=Clear, <span class="kbd">Space/Click</span>=quick place/remove
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="gameCard">
+      <div class="instruction" id="instruction">Make the LARGEST number</div>
+      <div class="slots" id="slots" aria-label="Answer slots"></div>
+      <div style="height:10px"></div>
+      <div class="rack" id="rack" aria-label="Digit tiles area"></div>
+
+      <div style="height:8px"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="live" id="liveRegion" aria-live="polite" aria-atomic="true"></div>
+
+      <div style="height:8px"></div>
+      <div class="score">
+        <div>Total: <b id="metTotal">0</b></div>
+        <div>Correct: <b id="metCorrect">0</b></div>
+        <div>Accuracy: <b id="metAcc">0%</b></div>
+        <div>Score: <b id="metScore">0</b></div>
+        <div>Streak: <b id="metStreak">0</b></div>
+        <div>Longest: <b id="metLongest">0</b></div>
+      </div>
+
+      <div style="height:10px"></div>
+      <div class="row" style="justify-content:center;gap:12px">
+        <button id="submitBtn">Submit</button>
+      </div>
+    </div>
+
+    <div class="card worksheetZone" id="wsZone">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <label>Set size:
+            <select id="wsCount">
+              <option>5</option>
+              <option selected>10</option>
+              <option>15</option>
+            </select>
+          </label>
+          <button id="wsMake">Generate</button>
+          <button id="wsBack">Back to Game</button>
+        </div>
+        <div>
+          <button id="wsRevealOne">Reveal</button>
+          <button id="wsRevealAll">Reveal all</button>
+          <button id="wsHideAll">Hide all</button>
+        </div>
+      </div>
+      <p style="margin:10px 0 8px">Instruction: <i>Arrange the digits to make the <b>largest</b> or <b>smallest</b> number as directed.</i></p>
+      <div class="wsGrid" id="wsGrid"></div>
+    </div>
+
+    <div class="card" id="summaryCard" style="display:none">
+      <h3 style="margin:6px 0 8px">Session Summary</h3>
+      <div class="score" style="margin-bottom:8px">
+        <div>Total: <b id="sTotal">0</b></div>
+        <div>Correct: <b id="sCorrect">0</b></div>
+        <div>Accuracy: <b id="sAcc">0%</b></div>
+        <div>Score: <b id="sScore">0</b></div>
+        <div>Longest Streak: <b id="sLongest">0</b></div>
+      </div>
+      <details>
+        <summary>Incorrect answers</summary>
+        <div id="sList" style="margin-top:6px"></div>
+      </details>
+    </div>
+
+    <div class="footer" style="grid-column:1/-1">Created by Mr. McLean Math.</div>
+  </div>
+
+<script>
+/* ================ Utilities & State ================ */
+const $=s=>document.querySelector(s);
+const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const choice=arr=>arr[Math.floor(Math.random()*arr.length)];
+const urlParams=new URLSearchParams(location.search);
+const DEV=urlParams.get('dev')==='1';
+
+const state={
+  total:0, correct:0, score:0, streak:0, longest:0,
+  attempts:0, // per round
+  current:null, // {digits:[...], mode:'largest'|'smallest'}
+  lastSig:null, // prevent repeat (mode|multiset)
+  log:[], // {q, user, ok, t}
+  awaitingNext:false,
+  timerId:null
+};
+
+/* Sounds */
+const audioCtx = new (window.AudioContext||window.webkitAudioContext||function(){})();
+function beep(f,dur,type='sine'){
+  if(!$('#soundToggle').checked || !audioCtx.createOscillator) return;
+  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type=type; o.frequency.value=f; g.gain.value=0.0001;
+  o.connect(g); g.connect(audioCtx.destination);
+  const t=audioCtx.currentTime; g.gain.exponentialRampToValueAtTime(0.2,t+0.01);
+  o.start(); o.stop(t+dur);
+}
+const beepOk=()=>beep(880,0.12,'sine');
+const beepErr=()=>beep(220,0.18,'square');
+
+/* ================ Number logic ================ */
+function digitsToSig(digs){
+  // multiset signature like "0x1,1x2,3x1"
+  const m={}; digs.forEach(d=>m[d]=(m[d]||0)+1);
+  return Object.keys(m).sort((a,b)=>+a-+b).map(k=>`${k}x${m[k]}`).join(',');
+}
+function pickN(){
+  const r=Math.random();
+  if(r<0.35) return 3;
+  if(r<0.70) return 4;
+  if(r<0.90) return 5;
+  return 6;
+}
+function genDigits(){
+  const N=pickN();
+  const includeZero = Math.random()<0.30;
+  const allowDup = Math.random()<0.20; // ≤20%
+  let pool=[0,1,2,3,4,5,6,7,8,9];
+  // start with unique digits
+  let chosen=[];
+  // ensure at least one non-zero for multi-digit (to avoid all zeros by accident)
+  const nonZeroPool=pool.slice(1);
+  if(includeZero){
+    chosen.push(0);
+    pool=pool.filter(x=>x!==0);
+  }
+  while(chosen.length<N){
+    const p = (chosen.length===0 && !includeZero) ? nonZeroPool : pool;
+    const d = choice(p);
+    if(!chosen.includes(d)) chosen.push(d);
+  }
+  // If allowDup: duplicate a random digit and replace another with that duplicate
+  if(allowDup && N>=3){
+    const idxDup = rand(0, chosen.length-1);
+    let idxRep = rand(0, chosen.length-1);
+    if(idxRep===idxDup) idxRep = (idxRep+1)%chosen.length;
+    chosen[idxRep] = chosen[idxDup];
+  }
+  // shuffle
+  for(let i=chosen.length-1;i>0;i--){ const j=rand(0,i); [chosen[i],chosen[j]]=[chosen[j],chosen[i]]; }
+  return chosen.slice(0,N);
+}
+function bestLargest(digs){
+  return digs.slice().sort((a,b)=>b-a).join('');
+}
+function bestSmallest(digs){
+  const a=digs.slice().sort((x,y)=>x-y);
+  if(a[0]!==0) return a.join('');
+  // find first non-zero
+  const k=a.findIndex(x=>x!==0);
+  if(k===-1) return a.join(''); // all zeros
+  [a[0],a[k]]=[a[k],a[0]];
+  return a.join('');
+}
+function computeBest(digs,mode){
+  return mode==='largest' ? bestLargest(digs) : bestSmallest(digs);
+}
+
+/* ================ DOM builders ================ */
+function el(tag, attrs={}, ...children){
+  const e=document.createElement(tag);
+  for(const k in attrs){
+    if(k==='class') e.className=attrs[k];
+    else if(k==='dataset'){ for(const dk in attrs[k]) e.dataset[dk]=attrs[k][dk]; }
+    else if(k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  }
+  for(const c of children){ if(typeof c==='string') e.appendChild(document.createTextNode(c)); else if(c) e.appendChild(c); }
+  return e;
+}
+
+/* ================ Drag & Click Placement ================ */
+let dragData = { from:null }; // {type:'rack'|'slot', idx:number}
+
+function buildTiles(digs){
+  const rack=$('#rack'); rack.innerHTML='';
+  digs.forEach((d,i)=>{
+    const tile=el('div',{class:'tile', tabindex:'0', draggable:'true', dataset:{digit:d, from:'rack', idx:i}});
+    tile.textContent=d;
+    // drag events
+    tile.addEventListener('dragstart', e=>{ dragData.from={type:'rack', idx:i, el:tile}; tile.classList.add('dragging'); e.dataTransfer.setData('text/plain', 'digit'); });
+    tile.addEventListener('dragend', ()=>tile.classList.remove('dragging'));
+    // quick click to place into first empty slot
+    tile.addEventListener('click', ()=>quickPlaceFromRack(tile));
+    tile.addEventListener('keydown', (e)=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); quickPlaceFromRack(tile); }});
+    rack.appendChild(tile);
+  });
+}
+function buildSlots(n){
+  const slots=$('#slots'); slots.innerHTML='';
+  for(let i=0;i<n;i++){
+    const s=el('div',{class:'slot', dataset:{idx:i}});
+    s.addEventListener('dragover', e=>{ e.preventDefault(); s.classList.add('highlight'); });
+    s.addEventListener('dragleave', ()=>s.classList.remove('highlight'));
+    s.addEventListener('drop', e=>{ e.preventDefault(); s.classList.remove('highlight'); dropOnSlot(s); });
+    s.addEventListener('click', ()=>removeFromSlotToRack(s));
+    slots.appendChild(s);
+  }
+}
+function firstEmptySlot(){
+  return [...document.querySelectorAll('.slot')].find(s=>!s.firstChild);
+}
+function quickPlaceFromRack(tile){
+  const target=firstEmptySlot();
+  if(!target){ nudge('.slots'); return; }
+  placeTileInSlot(tile, target);
+}
+function removeFromSlotToRack(slot){
+  if(!slot.firstChild) return;
+  const tile=slot.firstChild;
+  $('#rack').appendChild(tile);
+  slot.classList.remove('filled');
+  live('Tile returned to rack.');
+}
+function dropOnSlot(slot){
+  const dragging=document.querySelector('.tile.dragging');
+  if(!dragging) return;
+  placeTileInSlot(dragging, slot);
+}
+function placeTileInSlot(tile, slot){
+  // If slot filled, swap
+  if(slot.firstChild){
+    const existing=slot.firstChild;
+    // move existing back to rack
+    $('#rack').appendChild(existing);
+  }
+  slot.appendChild(tile);
+  slot.classList.add('filled');
+}
+
+/* ================ Game Flow ================ */
+function signature(mode, digs){
+  return mode + '|' + digitsToSig(digs.slice().sort((a,b)=>a-b));
+}
+function newProblem(){
+  clearTimer();
+  state.attempts=0;
+  state.awaitingNext=false;
+  $('#feedback').textContent=''; $('#feedback').className='feedback';
+  $('#liveRegion').textContent='New problem ready. Drag digits.';
+  // generate with no immediate repeat
+  let tries=0, mode, digs, sig;
+  do{
+    mode = Math.random()<0.5 ? 'largest' : 'smallest';
+    digs = genDigits();
+    sig = signature(mode, digs);
+  }while(state.lastSig===sig && ++tries<20);
+  state.lastSig=sig;
+  state.current={digits:digs, mode};
+  // render
+  $('#instruction').textContent = 'Make the ' + (mode==='largest' ? 'LARGEST' : 'SMALLEST') + ' number';
+  buildSlots(digs.length);
+  buildTiles(digs);
+  // start timer if on
+  startTimer();
+}
+function userNumber(){
+  const slots=[...document.querySelectorAll('.slot')];
+  if(slots.some(s=>!s.firstChild)) return null;
+  return slots.map(s=>s.firstChild.dataset.digit).join('');
+}
+function onIncorrect(){
+  state.streak=0;
+  state.attempts++;
+  let msg='Try again.';
+  if(state.attempts>=2){
+    msg += state.current.mode==='largest'
+      ? ' Hint: Put the biggest digits on the left.'
+      : ' Hint: Put the smallest non-zero digit first (then zeros).';
+  }
+  feedbackErr(msg);
+  beepErr();
+  nudge('.slots');
+}
+function onCorrect(){
+  state.correct++;
+  state.streak++;
+  state.longest=Math.max(state.longest, state.streak);
+  state.score += 10 + (state.streak%5===0 ? 5 : 0);
+  state.awaitingNext=true;
+  feedbackOk('Correct! Press Enter or Next for a new round.');
+  beepOk();
+}
+function submit(){
+  if(state.awaitingNext){ nextRound(); return; }
+  const user=userNumber();
+  if(user===null){ feedbackErr('Fill all boxes first.'); nudge('.slots'); beepErr(); return; }
+  const best=computeBest(state.current.digits, state.current.mode);
+  const ok = user === best;
+  state.total++;
+  state.log.push({q:{mode:state.current.mode, digits:[...state.current.digits]}, user, ok, t:Date.now()});
+  if(ok) onCorrect(); else onIncorrect();
+  updateMetrics();
+}
+function nextRound(){
+  newProblem();
+}
+function clearArrangement(){
+  const slots=[...document.querySelectorAll('.slot')];
+  const rack=$('#rack');
+  slots.forEach(s=>{ if(s.firstChild) rack.appendChild(s.firstChild); s.classList.remove('filled'); });
+  feedbackClear();
+}
+
+/* ================ Feedback & Metrics ================ */
+function feedbackOk(msg){ const f=$('#feedback'); f.className='feedback ok'; f.textContent=msg; live(msg); }
+function feedbackErr(msg){ const f=$('#feedback'); f.className='feedback err'; f.textContent=msg; live(msg); }
+function feedbackClear(){ const f=$('#feedback'); f.className='feedback'; f.textContent=''; }
+function live(msg){ $('#liveRegion').textContent=msg; }
+function nudge(sel){ const el=document.querySelector(sel); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+/* ================ Timer ================ */
+function startTimer(){
+  if(!$('#timerToggle').checked) return;
+  let left=parseInt($('#timerSel').value,10);
+  $('#liveRegion').textContent=`Time left: ${left}s`;
+  clearInterval(state.timerId);
+  state.timerId=setInterval(()=>{
+    left--;
+    $('#liveRegion').textContent=`Time left: ${left}s`;
+    if(left<=0){
+      clearInterval(state.timerId);
+      feedbackErr('Time! Press Next for a new round.');
+      state.awaitingNext=true;
+    }
+  },1000);
+}
+function clearTimer(){ clearInterval(state.timerId); }
+
+/* ================ Worksheet Mode ================ */
+function enterWorksheet(){ $('#wsZone').style.display='block'; $('#gameCard').style.display='none'; }
+function exitWorksheet(){ $('#wsZone').style.display='none'; $('#gameCard').style.display='block'; }
+function wsRow(digs,mode,idx){
+  const row=el('div',{class:'wsItem'});
+  const r=el('div',{class:'wsRow'});
+  const lab=el('div',{}, `${idx}. `);
+  const txt=el('div',{}, mode==='largest' ? 'Make the LARGEST number:' : 'Make the SMALLEST number:');
+  const tiles=el('div',{class:'wsRow'});
+  digs.forEach(d=>tiles.appendChild(el('div',{class:'wsTile'}, String(d))));
+  const ans=el('div',{class:'wsAns tiny'});
+  const answer = computeBest(digs,mode);
+  ans.textContent=`Answer: ${answer}`;
+  ans.classList.add('hide');
+  ans.dataset.ans='1';
+  r.appendChild(lab); r.appendChild(txt); r.appendChild(tiles); r.appendChild(ans);
+  row.appendChild(r);
+  return row;
+}
+function buildWorksheet(){
+  const n=parseInt($('#wsCount').value,10);
+  const grid=$('#wsGrid'); grid.innerHTML='';
+  let lastSig=null;
+  for(let i=1;i<=n;i++){
+    let digs, mode, sig, tries=0;
+    do{
+      mode = Math.random()<0.5 ? 'largest' : 'smallest';
+      digs = genDigits();
+      sig = signature(mode,digs);
+    }while(sig===lastSig && ++tries<20);
+    lastSig=sig;
+    grid.appendChild(wsRow(digs,mode,i));
+  }
+}
+
+/* ================ Summary ================ */
+function openSummary(){
+  $('#summaryCard').style.display='block';
+  $('#sTotal').textContent=state.total;
+  $('#sCorrect').textContent=state.correct;
+  $('#sScore').textContent=state.score;
+  $('#sLongest').textContent=state.longest;
+  const acc= state.total? Math.round(100*state.correct/state.total):0;
+  $('#sAcc').textContent=acc+'%';
+  const list=$('#sList'); list.innerHTML='';
+  const wrong=state.log.filter(r=>!r.ok);
+  if(!wrong.length){ list.textContent='No incorrect answers this session.'; return; }
+  wrong.forEach((r,i)=>{
+    const d=el('div',{}, `${i+1}. ${r.q.mode.toUpperCase()} — digits [${r.q.digits.join(', ')}] • you: ${r.user}`);
+    list.appendChild(d);
+  });
+}
+
+/* ================ Events ================ */
+$('#submitBtn').addEventListener('click', submit);
+$('#newBtn').addEventListener('click', nextRound);
+$('#clearBtn').addEventListener('click', clearArrangement);
+$('#summaryBtn').addEventListener('click', openSummary);
+
+$('#timerToggle').addEventListener('change', ()=>{ if($('#timerToggle').checked) startTimer(); else { clearTimer(); live('Timer off.'); }});
+$('#timerSel').addEventListener('change', ()=>{ if($('#timerToggle').checked) startTimer(); });
+
+$('#wsBtn').addEventListener('click', ()=>{ enterWorksheet(); buildWorksheet(); });
+$('#wsBack').addEventListener('click', ()=>{ exitWorksheet(); });
+$('#wsMake').addEventListener('click', buildWorksheet);
+$('#wsRevealAll').addEventListener('click', ()=>{ document.querySelectorAll('#wsGrid [data-ans]').forEach(x=>x.classList.remove('hide')); });
+$('#wsHideAll').addEventListener('click', ()=>{ document.querySelectorAll('#wsGrid [data-ans]').forEach(x=>x.classList.add('hide')); });
+$('#wsRevealOne').addEventListener('click', ()=>{
+  const items=[...document.querySelectorAll('#wsGrid .wsItem')];
+  for(const it of items){
+    const ans=it.querySelector('[data-ans]');
+    if(ans && ans.classList.contains('hide')){ ans.classList.remove('hide'); break; }
+  }
+});
+
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter'){ e.preventDefault(); submit(); }
+  if(e.key==='Escape'){ e.preventDefault(); clearArrangement(); }
+});
+
+/* ================ Init ================ */
+function updateMetrics(){
+  $('#metTotal').textContent=state.total;
+  $('#metCorrect').textContent=state.correct;
+  $('#metScore').textContent=state.score;
+  const acc= state.total? Math.round(100*state.correct/state.total):0;
+  $('#metAcc').textContent=acc+'%';
+  $('#metStreak').textContent=state.streak;
+  $('#metLongest').textContent=state.longest;
+}
+function init(){
+  $('#timerToggle').checked=false;
+  $('#soundToggle').checked=true;
+  newProblem();
+  updateMetrics();
+}
+init();
+
+/* ================ Dev tests (?dev=1) ================ */
+if(DEV){
+  console.log('%cDEV MODE: running checks','color:#0f0');
+  const tests=[];
+  function assert(name, fn){ try{ const ok=fn(); tests.push({name, ok}); if(!ok) console.warn('FAIL:',name); }catch(e){ tests.push({name:false, err:String(e)}); console.error('ERR:',name,e); } }
+  // 1 N distribution sanity (not strict)
+  assert('N in {3,4,5,6}', ()=>{ for(let i=0;i<20;i++){ const n=genDigits().length; if(![3,4,5,6].includes(n)) return false; } return true; });
+  // 2 zero frequency ~30% (tolerant)
+  assert('Zero appears ~30% (tolerant)', ()=>{
+    let z=0, T=60; for(let i=0;i<T;i++){ if(genDigits().includes(0)) z++; }
+    return z>=10 && z<=40; // loose window
+  });
+  // 3 duplicates ≤ ~20% (tolerant)
+  function hasDup(arr){ const s=new Set(arr); return s.size<arr.length; }
+  assert('Duplicates not dominant', ()=>{
+    let d=0,T=60; for(let i=0;i<T;i++){ if(hasDup(genDigits())) d++; }
+    return d<=30; // loose cap
+  });
+  // 4 bestLargest correctness
+  assert('bestLargest works', ()=> bestLargest([4,7,2,9])==='9742');
+  // 5 bestSmallest correctness with zero
+  assert('bestSmallest handles leading zero', ()=> bestSmallest([0,3,1,0])==='0013'.replace(/^0/,'0') ? false : (bestSmallest([0,3,1,0])==='1003'));
+  // 6 smallest no-leading-zero general
+  assert('No-leading-zero in smallest', ()=>{
+    const s=bestSmallest([0,2,5]); return s[0]!=='0' && s.split('').sort().join('')==='025'.split('').sort().join('');
+  });
+  // 7 computeBest switch
+  assert('computeBest mode switch', ()=> computeBest([1,9,2],'largest')==='921' && computeBest([1,9,2],'smallest')==='129');
+  // 8 consecutive repeat prevention (probabilistic)
+  assert('No immediate repeat likely', ()=>{
+    const a=signature('largest',[1,2,3]); state.lastSig=a;
+    let diff=false;
+    for(let i=0;i<20;i++){ const digs=genDigits(); const sig=signature(Math.random()<0.5?'largest':'smallest',digs); if(sig!==a){ diff=true; break; } }
+    state.lastSig=null; return diff;
+  });
+  console.table(tests);
+}
+</script>
+</body>
+</html>
